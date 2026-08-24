@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include <lcd1602.h>
 #define Light 0x08
 #define Enable 0x04
 #define Read 0x02 
@@ -46,7 +47,7 @@
 I2C_HandleTypeDef hi2c1;
 
 SPI_HandleTypeDef hspi1;
-
+LCD_HandleTypeDef hlcd;
 UART_HandleTypeDef huart1;
 DMA_HandleTypeDef hdma_usart1_rx;
 DMA_HandleTypeDef hdma_usart1_tx;
@@ -69,38 +70,6 @@ static void MX_SPI1_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-void WritePulse(I2C_HandleTypeDef *hi2c,uint8_t value){
-  uint8_t byte; 
-  byte = value & ~Enable;  
-  HAL_I2C_Master_Transmit(hi2c, 0x27 << 1, &byte, 1, 100);
-
-  HAL_Delay(1);
-
-  byte = value | Enable;
-  HAL_I2C_Master_Transmit(hi2c, 0x27 << 1, &byte, 1, 100);
-  
-  HAL_Delay(1);
-  
-  byte = value & ~Enable;  
-  HAL_I2C_Master_Transmit(hi2c, 0x27 << 1, &byte, 1, 100);
-}
-/**
-  * @brief  LCD Init
-  * @retval None
-  */
-void LCD_Init(I2C_HandleTypeDef *hi2c){
-  const uint8_t cmd[] = {
-    0x30,0x30,0x30,
-    0x20,
-    0x20,0xC0,
-    0X00,0X80,
-    0X00,0X10,
-    0X00,0X60
-  };
-  for(int i = 0; i < 12; i++){
-    WritePulse(hi2c, cmd[i]);
-  }
-}
 
 /* USER CODE END 0 */
 
@@ -137,17 +106,22 @@ int main(void)
   MX_I2C1_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
-    //INIT
-  LCD_Init(&hi2c1);
+  LCD_Init(&hlcd, &hi2c1);
   //INIT END
-    WritePulse(&hi2c1,0x00 | Light);
-    WritePulse(&hi2c1,0x0D << 4 | Light);
+  //display on
+  WritePulse(hlcd.hi2c,0x00 | Light);
+  WritePulse(hlcd.hi2c,0x0D << 4 | Light);
 
-    //O
-    WritePulse(&hi2c1,Data | Light | (0b0100<<4));
-    WritePulse(&hi2c1,Data | Light| (0b1111<<4));
-
-    
+  //O
+  WriteChar(&hlcd,'H');
+  //next 
+  WritePulse(hlcd.hi2c,0xC0 | Light);
+  WritePulse(hlcd.hi2c,0x00 << 4 | Light);
+  //O
+  WriteChar(&hlcd,'O');
+  //cursor
+  SetCursor(&hlcd,3,5);
+  WriteChar(&hlcd,'T');
   /* USER CODE END 2 */
 
   /* Infinite loop */
