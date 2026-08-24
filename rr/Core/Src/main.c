@@ -106,31 +106,23 @@ int main(void)
   MX_I2C1_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
-  LCD_Init(&hlcd, &hi2c1);
+  LCD1602_LCD_Init(&hlcd, &hi2c1, 0x27,1);
   //INIT END
   //display on
-  WritePulse(hlcd.hi2c,0x00 | Light);
-  WritePulse(hlcd.hi2c,0x0D << 4 | Light);
-
-  //O
-  WriteChar(&hlcd,'H');
-  //next 
-  WritePulse(hlcd.hi2c,0xC0 | Light);
-  WritePulse(hlcd.hi2c,0x00 << 4 | Light);
-  //O
-  WriteChar(&hlcd,'O');
-  //cursor
-  SetCursor(&hlcd,3,5);
-  WriteChar(&hlcd,'T');
+  LCD1602_DisplayOnOff(&hlcd, 1,1,0);
+  LCD1602_WriteString(&hlcd, "Time:");
+  LCD1602_SetCursor(&hlcd,0,8);
+  LCD1602_WriteString(&hlcd, "sec");
+  LCD1602_SetCursor(&hlcd,0,5);
+  uint8_t count = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    
-
-
+    LCD1602_WriteInt(&hlcd, count++);
+    LCD1602_SetCursor(&hlcd,0,5);
     HAL_Delay(1000);
     /* USER CODE END WHILE */
 
