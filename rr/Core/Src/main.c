@@ -18,13 +18,9 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include <lcd1602.h>
-#define Light 0x08
-#define Enable 0x04
-#define Read 0x02 
-#define Data 0x01
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "lcd1602.h" 
 
 /* USER CODE END Includes */
 
@@ -35,7 +31,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define DHT11_PORT GPIOA
+#define DHT11_PIN GPIO_PIN_4
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -47,13 +44,15 @@
 I2C_HandleTypeDef hi2c1;
 
 SPI_HandleTypeDef hspi1;
-LCD_HandleTypeDef hlcd;
+
+TIM_HandleTypeDef htim2;
+
 UART_HandleTypeDef huart1;
 DMA_HandleTypeDef hdma_usart1_rx;
 DMA_HandleTypeDef hdma_usart1_tx;
 
 /* USER CODE BEGIN PV */
-
+LCD_HandleTypeDef hlcd; 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -63,13 +62,63 @@ static void MX_DMA_Init(void);
 static void MX_USART1_UART_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_SPI1_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+uint8_t DHT11_INIT(){
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  uint8_t response = 1;
+  uint16_t timeout = 0;
+  uint16_t timeout_cfg = 1000;
+  GPIO_InitStruct.Pin = DHT11_PIN;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(DHT11_PORT, &GPIO_InitStruct);
 
+  HAL_GPIO_WritePin(DHT11_PORT, DHT11_PIN, GPIO_PIN_RESET);
+  HAL_Delay(18);
+  HAL_GPIO_WritePin(DHT11_PORT, DHT11_PIN, GPIO_PIN_SET);
+
+  GPIO_InitStruct.Pin = DHT11_PIN;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(DHT11_PORT, &GPIO_InitStruct);
+
+  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_SET){
+    timeout++; 
+    if(timeout > timeout_cfg){
+      response = 0;
+      return response;
+    }
+  }
+
+  timeout = 0;
+  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_RESET){
+    timeout++; 
+    if(timeout > timeout_cfg){
+      response = 0;
+      return response;
+    }
+  }
+
+  timeout = 0;
+  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_SET){
+    timeout++; 
+    if(timeout > timeout_cfg){
+      response = 0;
+      return response;
+    }
+  }
+
+  return response;
+
+}
 
 /* USER CODE END 0 */
 
@@ -105,24 +154,21 @@ int main(void)
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_SPI1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   LCD1602_LCD_Init(&hlcd, &hi2c1, 0x27,1);
   //INIT END
   //display on
   LCD1602_DisplayOnOff(&hlcd, 1,1,0);
-  LCD1602_WriteString(&hlcd, "Time:");
-  LCD1602_SetCursor(&hlcd,0,8);
-  LCD1602_WriteString(&hlcd, "sec");
-  LCD1602_SetCursor(&hlcd,0,5);
-  uint8_t count = 0;
+  LCD1602_WriteInt(&hlcd, 9);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    LCD1602_WriteInt(&hlcd, count++);
-    LCD1602_SetCursor(&hlcd,0,5);
+    uint8_t answer = DHT11_INIT();
+    LCD1602_WriteInt(&hlcd, answer);
     HAL_Delay(1000);
     /* USER CODE END WHILE */
 
@@ -236,6 +282,51 @@ static void MX_SPI1_Init(void)
   /* USER CODE BEGIN SPI1_Init 2 */
 
   /* USER CODE END SPI1_Init 2 */
+
+}
+
+/**
+  * @brief TIM2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 7;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 65535;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
 
 }
 
