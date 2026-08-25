@@ -70,6 +70,10 @@ void LCD1602_WriteString(LCD_HandleTypeDef *hlcd,const char *str){
 }
 
 void LCD1602_WriteInt(LCD_HandleTypeDef *hlcd, int32_t n){
+    if (n==0){
+        LCD1602_WriteChar(hlcd,'0');
+        return;
+    }
     uint8_t buf[10];
     uint8_t l = 0;
     if(n < 0){

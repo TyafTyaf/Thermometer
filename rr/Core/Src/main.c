@@ -21,7 +21,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "lcd1602.h" 
-
+#include "dht11.h" 
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -53,6 +53,7 @@ DMA_HandleTypeDef hdma_usart1_tx;
 
 /* USER CODE BEGIN PV */
 LCD_HandleTypeDef hlcd; 
+DHT_HandleTypeDef hdht;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -69,56 +70,6 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint8_t DHT11_INIT(){
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-  uint8_t response = 1;
-  uint16_t timeout = 0;
-  uint16_t timeout_cfg = 1000;
-  GPIO_InitStruct.Pin = DHT11_PIN;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(DHT11_PORT, &GPIO_InitStruct);
-
-  HAL_GPIO_WritePin(DHT11_PORT, DHT11_PIN, GPIO_PIN_RESET);
-  HAL_Delay(18);
-  HAL_GPIO_WritePin(DHT11_PORT, DHT11_PIN, GPIO_PIN_SET);
-
-  GPIO_InitStruct.Pin = DHT11_PIN;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(DHT11_PORT, &GPIO_InitStruct);
-
-  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_SET){
-    timeout++; 
-    if(timeout > timeout_cfg){
-      response = 0;
-      return response;
-    }
-  }
-
-  timeout = 0;
-  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_RESET){
-    timeout++; 
-    if(timeout > timeout_cfg){
-      response = 0;
-      return response;
-    }
-  }
-
-  timeout = 0;
-  while(HAL_GPIO_ReadPin(DHT11_PORT,DHT11_PIN) == GPIO_PIN_SET){
-    timeout++; 
-    if(timeout > timeout_cfg){
-      response = 0;
-      return response;
-    }
-  }
-
-  return response;
-
-}
 
 /* USER CODE END 0 */
 
@@ -156,18 +107,23 @@ int main(void)
   MX_SPI1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  HAL_TIM_Base_Start(&htim2);
   LCD1602_LCD_Init(&hlcd, &hi2c1, 0x27,1);
-  //INIT END
-  //display on
   LCD1602_DisplayOnOff(&hlcd, 1,1,0);
-  LCD1602_WriteInt(&hlcd, 9);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  hdht.pin = GPIO_PIN_4;
+  hdht.port = GPIOA;
+  hdht.timeout_cfg = 1000;
   while (1)
   {
-    uint8_t answer = DHT11_INIT();
+    uint32_t current_value = __HAL_TIM_GetCounter(&htim2);
+    LCD1602_SetCursor(&hlcd,0,0);
+    LCD1602_WriteInt(&hlcd, current_value);
+    uint8_t answer = DHT_ping(&hdht);
+    LCD1602_SetCursor(&hlcd,1,0);
     LCD1602_WriteInt(&hlcd, answer);
     HAL_Delay(1000);
     /* USER CODE END WHILE */
