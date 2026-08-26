@@ -117,25 +117,28 @@ int main(void)
   hdht.pin = GPIO_PIN_4;
   hdht.port = GPIOA;
   hdht.tim = &htim2;
-  hdht.timeout_cfg = 1000;
+  hdht.timeout_ms = 2;
   while (1)
   {
+    LCD1602_SetCursor(&hlcd,0,0);
     uint8_t hum = 0;
     float temp = 0;
     uint8_t answer = DHT11_readdata(&hdht, &hum, &temp);
-    LCD1602_SetCursor(&hlcd,0,0);
+    if(answer){
 
-    LCD1602_WriteString(&hlcd,"H:");
-    LCD1602_WriteInt(&hlcd, hum);
-    LCD1602_SetCursor(&hlcd,0,4);
-    LCD1602_WriteChar(&hlcd,'%');
+      LCD1602_WriteString(&hlcd,"H:");
+      LCD1602_WriteInt(&hlcd, hum);
+      LCD1602_SetCursor(&hlcd,0,4);
+      LCD1602_WriteChar(&hlcd,'%');
 
-    LCD1602_WriteString(&hlcd," T:");
-    LCD1602_WriteInt(&hlcd, temp);
-    LCD1602_SetCursor(&hlcd,0,10);
-    LCD1602_WriteChar(&hlcd,'.');
-    uint8_t dec = (uint8_t)(temp * 10) % 10;
-    LCD1602_WriteInt(&hlcd, dec);
+      LCD1602_WriteString(&hlcd," T:");
+      LCD1602_WriteInt(&hlcd, temp);
+      LCD1602_SetCursor(&hlcd,0,10);
+      LCD1602_WriteChar(&hlcd,'.');
+      uint8_t dec = (uint8_t)(temp * 10) % 10;
+      LCD1602_WriteInt(&hlcd, dec);
+    }else
+      LCD1602_WriteString(&hlcd,"ERROR!          ");
     HAL_Delay(1000);
     /* USER CODE END WHILE */
 

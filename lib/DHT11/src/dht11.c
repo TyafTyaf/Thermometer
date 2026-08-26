@@ -3,14 +3,12 @@
 
 uint8_t catch_signal(DHT_HandleTypeDef *hdht, GPIO_PinState pinstate){
   uint16_t current_value = __HAL_TIM_GetCounter(hdht->tim);
-  uint16_t timeout_cfg = hdht->timeout_cfg;
-  uint16_t timeout = 0;
+  uint16_t timeout_cfg = hdht->timeout_ms;
+  uint32_t start_tick = HAL_GetTick();  // Текущее время в мс
 
   while(HAL_GPIO_ReadPin(hdht->port, hdht->pin) == pinstate){
-    timeout++; 
-    if(timeout > timeout_cfg){
-      return 0; 
-    }
+    if(HAL_GetTick() - start_tick > timeout_cfg)
+      return 0;
   }
 
   return (__HAL_TIM_GetCounter(hdht->tim) - current_value);
@@ -68,6 +66,6 @@ uint8_t DHT11_readdata(DHT_HandleTypeDef *hdht, uint8_t* hum, float* temp){
 
   *hum = bytes[0];
   *temp = bytes[2] + bytes[3] / 10.0f;
-  
+
   return 1;
 }

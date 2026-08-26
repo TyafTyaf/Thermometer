@@ -4,9 +4,8 @@
 typedef struct {
     GPIO_TypeDef* port;      // Указатель на порт (GPIOA, GPIOB, etc.)
     TIM_HandleTypeDef* tim;      // Указатель на порт (GPIOA, GPIOB, etc.)
-
     uint16_t pin;            // Номер пина (GPIO_PIN_0, GPIO_PIN_1, etc.)
-    uint16_t timeout_cfg;    // Таймаут
+    uint16_t timeout_ms;    // Таймаут
 } DHT_HandleTypeDef;
 
 uint8_t catch_signal(DHT_HandleTypeDef *hdht,GPIO_PinState pinstate);
